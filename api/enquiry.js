@@ -205,7 +205,12 @@ module.exports = async function handler(req, res) {
 
   const { status, body } = result;
   if (status === 201 || status === 200) {
-    return send(res, 201, { ok: true, reference: body.reference || null, bookingUrl: safeBookingUrl(body.bookingUrl) });
+    const bookingUrl = safeBookingUrl(body.bookingUrl);
+    // Diagnostics only: never log the link itself, it carries the lead's booking code.
+    if (!body.bookingUrl) console.log('[enquiry] EVF answered without bookingUrl (online booking off for the agency?)');
+    else if (!bookingUrl) { let h = '?'; try { h = new URL(body.bookingUrl).host || '(relative path)'; } catch (_) { h = '(not a URL)'; } console.warn('[enquiry] EVF bookingUrl rejected, host:', h); }
+    else console.log('[enquiry] EVF bookingUrl ok');
+    return send(res, 201, { ok: true, reference: body.reference || null, bookingUrl });
   }
   if (status === 400) return send(res, 400, { ok: false, field: body.field || null, error: body.error || 'Please check your details.' });
   if (status === 429) return send(res, 429, { ok: false, error: 'rate_limited' });
